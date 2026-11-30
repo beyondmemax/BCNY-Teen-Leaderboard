@@ -27,7 +27,7 @@ jobs:
         # Secrets pasted into GitHub often carry a stray space or line break: trim them first.
         run: |
           for v in VITE_FB_API_KEY VITE_FB_AUTH_DOMAIN VITE_FB_PROJECT_ID VITE_FB_STORAGE_BUCKET VITE_FB_MESSAGING_SENDER_ID VITE_FB_APP_ID; do
-            printf '%s=%s\n' "$v" "$(printf '%s' "${!v}" | tr -d '[:space:]')" >> .env.production.local
+            export "$v=$(printf '%s' "${!v}" | tr -d '[:space:]')"
           done
           npm run build
         env:
