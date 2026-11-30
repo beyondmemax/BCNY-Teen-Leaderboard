@@ -70,9 +70,9 @@ There's no custom backend. All business logic runs in the client, and Firestore 
 
 A few problems that took more than the obvious solution:
 
-- **No student emails.** Firebase Auth needs an email-shaped id, so a username maps to an address under the project's own `firebaseapp.com` host, which has no mailboxes. Students never see it, nothing can be delivered there, and nobody can hijack an account through a reset email. Teachers sign in with an email and password, and must verify the email before teacher tools unlock.
+- **No student emails.** Firebase Auth needs an email-shaped id, so a username maps to an address under the project's own `firebaseapp.com` host, which has no mailboxes. Students never see it, nothing can be delivered there, and nobody can hijack an account through a reset email. Teachers sign in with their @bcny.org email and a password, and are approved by account ID.
 
-- **Security lives in the rules, not the UI.** Role checks in React only decide which screens to show. Firestore rules enforce everything: students can't change points even with devtools open, profiles accept only whitelisted fields, points must be non-negative integers, and the point log is append-only. Teacher access requires a *verified* email listed in a `teachers` collection that the app itself can't write to, so choosing "Teacher" on the login screen is a request, not a grant.
+- **Security lives in the rules, not the UI.** Role checks in React only decide which screens to show. Firestore rules enforce everything: students can't change points even with devtools open, profiles accept only whitelisted fields, points must be non-negative integers, and the point log is append-only. Teacher access requires an entry in a `teachers` collection that the app itself can't write to, pinned to the teacher's exact account ID, so nobody can claim a teacher's email by signing up with it. Choosing "Teacher" on the login screen is a request, not a grant.
 - **Unread badges without a server.** Each student's profile stores when they last opened Announcements. The badge compares that to post timestamps, so reading on one device clears it everywhere. Server-timestamp estimates keep it correct even before a write is confirmed.
 - **Race-free points.** Point changes run in a Firestore transaction that clamps at zero and writes the log entry atomically, so two quick taps never lose an update.
 - **Photos without paid storage.** Firebase Storage needs the paid plan, so photos are resized and re-encoded on the phone to fit inside a Firestore document's 1 MB limit, kept in a separate collection so lists stay light, and deleted once a teacher reviews them.
@@ -104,7 +104,7 @@ firestore.rules      access control
 2. Add a **Web app**. Copy `.env.example` to `.env.local` and fill in the config.
 3. **Authentication:** enable Email/Password (no other providers needed).
 4. **Firestore:** create a database in production mode.
-5. **Make yourself the teacher:** in Firestore, create a collection `teachers` with a document whose ID is your email in lowercase (add any field, e.g. `role: "teacher"`). Then sign up with **Teacher** selected and open the verification link it emails you.
+5. **Add teachers:** each teacher picks **Teacher → Sign up** with their `@bcny.org` email. The app then shows their **account ID**. In Firestore, create a document in the `teachers` collection whose ID is their email in lowercase, with a string field `uid` set to that account ID. Only that exact account gets teacher access.
 6. Deploy:
    ```bash
    npm install

@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import {
   signInWithEmailAndPassword, createUserWithEmailAndPassword,
-  updateProfile, sendPasswordResetEmail, sendEmailVerification,
+  updateProfile, sendPasswordResetEmail,
 } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
-import { auth, db, usernameToEmail, normalizeUsername, USERNAME_RE } from './firebase';
+import { auth, db, usernameToEmail, normalizeUsername, USERNAME_RE, isStaffEmail, STAFF_DOMAIN } from './firebase';
 
 const MESSAGES = {
   'auth/invalid-credential': 'That email and password don’t match. Check both and try again.',
@@ -111,6 +111,10 @@ export default function Login() {
       }
       loginEmail = usernameToEmail(u);
     }
+    if (!student && signup && !isStaffEmail(loginEmail)) {
+      setBusy(false);
+      return setError(`Teacher accounts need your @${STAFF_DOMAIN} email.`);
+    }
     try {
       if (signup) {
         if (!name.trim()) throw { code: 'name' };
@@ -118,8 +122,6 @@ export default function Login() {
         await updateProfile(cred.user, { displayName: name.trim() });
         // The auth listener already saved a profile before the name was set, so fix it up.
         await setDoc(doc(db, 'users', cred.user.uid), { name: name.trim() }, { merge: true });
-        // Teacher access requires a verified email; send the link right away.
-        if (role === 'teacher') await sendEmailVerification(cred.user).catch(() => {});
         window.dispatchEvent(new Event('profile-updated'));
       } else {
         await signInWithEmailAndPassword(auth, loginEmail, password);
@@ -170,7 +172,7 @@ export default function Login() {
           options={[['login', 'Log in'], ['signup', 'Sign up']]} />
 
         <div className={`reveal ${role === 'teacher' && signup ? 'is-open' : ''}`}>
-          <div><p className="login-hint">Teacher accounts need to be approved by the program lead before the teacher tools unlock.</p></div>
+          <div><p className="login-hint">Use your @bcny.org email. After you sign up, you’ll get an account ID to send to the program lead for approval.</p></div>
         </div>
 
         <form onSubmit={submit} className="stack" noValidate={false}>

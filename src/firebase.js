@@ -32,11 +32,18 @@ export const isStudentEmail = (email) => !!email && email.toLowerCase().endsWith
 /** What to show for an account: @username for students, the email for everyone else. */
 export const handleOf = (email = '') => (isStudentEmail(email) ? `@${email.split('@')[0]}` : email);
 
-/** True if this account has a /teachers/{email} doc. Decides which UI to show; firestore.rules enforces it. */
+export const STAFF_DOMAIN = 'bcny.org';
+export const isStaffEmail = (email = '') => email.trim().toLowerCase().endsWith(`@${STAFF_DOMAIN}`);
+
+/**
+ * True if this account is an approved teacher: a /teachers/{email} doc whose `uid` is this account
+ * (or, for older entries, a verified email). Decides which UI to show; firestore.rules enforces it.
+ */
 export async function checkTeacher(user) {
-  if (!user?.email || !user.emailVerified) return false;
+  if (!user?.email) return false;
   try {
-    return (await getDoc(doc(db, 'teachers', user.email.toLowerCase()))).exists();
+    const snap = await getDoc(doc(db, 'teachers', user.email.toLowerCase()));
+    return snap.exists() && (snap.data().uid === user.uid || user.emailVerified);
   } catch {
     return false;
   }

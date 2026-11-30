@@ -2,12 +2,18 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // A teacher is any verified email with a doc at /teachers/{email}.
-    // Teacher docs are created by hand in the Firebase console — nobody can write them from the app.
+    // A teacher has a doc at /teachers/{email}, created by hand in the Firebase console (the app
+    // can't write it). Access is tied to the exact account: the doc's `uid` must match the signed-in
+    // account, so nobody can claim a teacher's email by signing up with it. (Older docs without a
+    // `uid` still work for accounts whose email was verified.)
+    function teacherDoc() {
+      return /databases/$(database)/documents/teachers/$(request.auth.token.email.lower());
+    }
     function isTeacher() {
       return request.auth != null
-        && request.auth.token.email_verified == true
-        && exists(/databases/$(database)/documents/teachers/$(request.auth.token.email.lower()));
+        && exists(teacherDoc())
+        && (get(teacherDoc()).data.get('uid', '') == request.auth.uid
+            || request.auth.token.email_verified == true);
     }
     function signedIn() { return request.auth != null; }
 

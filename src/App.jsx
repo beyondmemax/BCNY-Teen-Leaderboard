@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { onAuthStateChanged, signOut, sendEmailVerification } from 'firebase/auth';
+import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db, checkTeacher, isStudentEmail } from './firebase';
 import Login, { getLoginAs } from './Login';
@@ -63,7 +63,6 @@ export default function App() {
       <TeacherGate user={user} onStudent={() => switchTo('student')}
         onRecheck={async () => {
           await user.reload();
-          await user.getIdToken(true); // refresh so the rules see email_verified
           const ok = await checkTeacher(auth.currentUser);
           setTeacher(ok);
           return ok;
@@ -96,40 +95,32 @@ export default function App() {
 function TeacherGate({ user, onStudent, onRecheck }) {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
-  const needsVerify = !user.emailVerified;
+  const [copied, setCopied] = useState(false);
 
   const recheck = async () => {
     setBusy(true); setMsg('');
     const ok = await onRecheck().catch(() => false);
-    if (!ok) setMsg(needsVerify && !auth.currentUser?.emailVerified
-      ? 'Still not verified. Open the link in your email, then try again.'
-      : 'This account still isn’t on the teacher list.');
+    if (!ok) setMsg('Not approved yet. Make sure the program lead added your account ID.');
     setBusy(false);
   };
-  const resend = async () => {
-    try { await sendEmailVerification(user); setMsg(`Link sent to ${user.email}. Check spam too.`); }
-    catch { setMsg('Couldn’t send it. Wait a minute and try again.'); }
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(user.uid); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch {}
   };
 
   return (
     <main className="gate">
       <img src="/icons/icon-192.png" alt="" width="64" height="64" />
-      {needsVerify ? (
-        <>
-          <h1>Verify your email</h1>
-          <p>Teacher tools need a verified email. We sent a link to <b>{user.email}</b>. Open it, then come back here.</p>
-        </>
-      ) : (
-        <>
-          <h1>Not a teacher account yet</h1>
-          <p><b>{user.email}</b> isn’t on the teacher list. Ask the program lead to add you, or continue as a student.</p>
-        </>
-      )}
+      <h1>Waiting for approval</h1>
+      <p>Send your email and account ID to the program lead. Once they add you, tap “Check again.”</p>
+      <div className="gate-id">
+        <span className="muted">Email</span>
+        <b>{user.email}</b>
+        <span className="muted">Account ID</span>
+        <code>{user.uid}</code>
+        <button className="btn btn-ghost btn-sm" onClick={copy}>{copied ? 'Copied' : 'Copy account ID'}</button>
+      </div>
       <div className="stack">
-        <button className="btn btn-primary" onClick={recheck} disabled={busy}>
-          {busy ? 'Checking…' : needsVerify ? 'I verified it' : 'Check again'}
-        </button>
-        {needsVerify && <button className="btn btn-ghost" onClick={resend}>Resend link</button>}
+        <button className="btn btn-primary" onClick={recheck} disabled={busy}>{busy ? 'Checking…' : 'Check again'}</button>
         <button className="btn btn-ghost" onClick={onStudent}>Continue as student</button>
         <button className="link" onClick={() => signOut(auth)}>Sign out</button>
         {msg && <p className="note">{msg}</p>}
