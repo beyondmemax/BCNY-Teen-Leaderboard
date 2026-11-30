@@ -585,3 +585,18 @@ input:focus, textarea:focus { outline: none; border-color: var(--court); box-sha
 .card .error { color: var(--minus); }
 .login-forgot { font-size: .88rem; color: var(--muted); text-align: center; margin: 4px 0 2px; }
 .login .stack > label.swap { animation-duration: .28s; }
+
+/* ---------- photo rules ---------- */
+.photo-rules {
+  margin: 0 0 12px; padding: 12px 14px; border-radius: 12px;
+  background: color-mix(in srgb, var(--gold) 16%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, var(--line));
+  font-size: .9rem;
+}
+.photo-rules strong { display: block; margin-bottom: 4px; }
+.photo-rules ul { margin: 0 0 6px; padding-left: 18px; }
+.photo-rules li { margin: 2px 0; }
+.card .photo-rules p { color: var(--ink); font-weight: 600; margin: 0; }
+.photo-rules-line { font-size: .84rem; color: var(--muted); margin: 0 0 8px; }
+.agree { flex-direction: row; align-items: flex-start; gap: 10px; font-weight: 500; font-size: .92rem; }
+.agree input { width: 22px; height: 22px; margin: 1px 0 0; flex: none; accent-color: var(--court); }

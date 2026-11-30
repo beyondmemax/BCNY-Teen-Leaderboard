@@ -6,7 +6,7 @@ import {
 import { db } from './firebase';
 import { compressImage, imageError, todayISO, prettyDate } from './images';
 import { MAX_HOMEWORK_PER_DAY, MAX_PROOF_PHOTOS } from './config';
-import { Avatar, Sheet, timeAgo } from './ui';
+import { Avatar, Sheet, timeAgo, PhotoRules } from './ui';
 
 const STATUS = {
   pending: { label: 'Waiting for review', cls: 'pill-wait' },
@@ -21,6 +21,7 @@ export function StudentHomework({ user, notify }) {
   const [count, setCount] = useState(1);
   const [note, setNote] = useState('');
   const [photos, setPhotos] = useState([]); // data URLs
+  const [agreed, setAgreed] = useState(false);
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -63,6 +64,7 @@ export function StudentHomework({ user, notify }) {
     e.preventDefault();
     setError('');
     if (!photos.length) return setError('Add at least one photo or screenshot as proof.');
+    if (!agreed) return setError('Check the box to confirm your photos follow the photo rules.');
     if (date > todayISO()) return setError('That date is in the future. Pick today or an earlier day.');
     setBusy(true);
     try {
@@ -76,7 +78,7 @@ export function StudentHomework({ user, notify }) {
       });
       batch.set(doc(db, 'homeworkProof', ref.id), { uid: user.uid, photos });
       await batch.commit();
-      setCount(1); setNote(''); setPhotos([]); setDate(todayISO());
+      setCount(1); setNote(''); setPhotos([]); setDate(todayISO()); setAgreed(false);
       notify({ title: 'Homework sent', body: 'Your teacher will review it and add your points.' });
     } catch (err) {
       console.error(err);
@@ -124,6 +126,7 @@ export function StudentHomework({ user, notify }) {
 
         <div>
           <span className="field-label">Proof</span>
+          <PhotoRules />
           <div className="proof-grid">
             {photos.map((p, i) => (
               <div key={i} className="proof-thumb">
@@ -151,6 +154,11 @@ export function StudentHomework({ user, notify }) {
           <input ref={uploadRef} type="file" accept="image/*" multiple hidden
             onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} />
         </div>
+
+        <label className="agree">
+          <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+          <span>My photos only show my homework and follow the photo rules.</span>
+        </label>
 
         {error && <p className="error" role="alert">{error}</p>}
         <button className="btn btn-primary" disabled={busy || adding}>

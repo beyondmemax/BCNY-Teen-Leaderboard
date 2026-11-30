@@ -19,6 +19,24 @@ export function Avatar({ name = '?', photo, size = 40 }) {
   );
 }
 
+/** Photo rules shown wherever teens upload a picture. */
+export function PhotoRules({ compact = false }) {
+  if (compact) {
+    return <p className="photo-rules-line">Pictures of the item only: no faces, no personal belongings, nothing inappropriate.</p>;
+  }
+  return (
+    <div className="photo-rules" role="note">
+      <strong>Photo rules</strong>
+      <ul>
+        <li>Show only your homework: the worksheet, notebook page, or screen.</li>
+        <li>No faces, yours or anyone else’s, and no personal belongings.</li>
+        <li>No inappropriate photos of any kind.</li>
+      </ul>
+      <p>Breaking these rules means no points and consequences from BCNY staff.</p>
+    </div>
+  );
+}
+
 export function Toast({ title, body, onClose }) {
   useEffect(() => {
     const t = setTimeout(onClose, 5000);

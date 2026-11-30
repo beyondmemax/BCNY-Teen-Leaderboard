@@ -3,7 +3,7 @@ import { collection, doc, onSnapshot, serverTimestamp, setDoc, deleteDoc } from 
 import { db } from './firebase';
 import { compressImage, imageError } from './images';
 import { CYCLE, PRIZE_TIERS } from './config';
-import { Avatar, timeAgo } from './ui';
+import { Avatar, timeAgo, PhotoRules } from './ui';
 
 const EMPTY = { link: '', item: '', price: '', photo: null };
 
@@ -155,6 +155,7 @@ function PrizeCard({ tier, value, error, onChange }) {
       </div>
 
       <div className="prize-photo">
+        <PhotoRules compact />
         {value.photo ? (
           <div className="proof-thumb">
             <img src={value.photo} alt="Your prize" />
